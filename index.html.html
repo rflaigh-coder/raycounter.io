@@ -1,0 +1,83 @@
+
+<div id="wc-app" class="w-full flex flex-col gap-4 text-base" style="color:var(--viz-text)">
+ <style>
+ #wc-app .wc-stat{background:var(--viz-card);border:1px solid var(--viz-border);border-radius:12px;padding:14px;min-width:0}
+ #wc-app .wc-num{font-size:27px;font-weight:750;letter-spacing:-1px;font-variant-numeric:tabular-nums}
+ #wc-app .wc-label{font-size:12px;color:var(--viz-muted);margin-top:3px}
+ #wc-app button{border-radius:9px;padding:9px 14px;font-size:13px;font-weight:600}
+ #wc-app .wc-primary{background:var(--viz-accent);color:white}
+ #wc-app .wc-secondary{border:1px solid var(--viz-border);background:var(--viz-card)}
+ #wc-app textarea{width:100%;min-height:220px;resize:vertical;border:1px solid var(--viz-border);border-radius:12px;padding:15px;background:var(--viz-panel);color:var(--viz-text);font-size:14px;line-height:1.7;outline:none}
+ #wc-app textarea:focus{border-color:var(--viz-accent)}
+ </style>
+ <div class="flex items-center justify-between gap-3">
+  <div class="flex items-center gap-2"><div class="rounded-xl p-2" style="background:var(--viz-accent-bg)"><span style="font-size:22px">📝</span></div><div><div class="font-bold text-lg">Word Counter</div><div class="text-xs" style="color:var(--viz-muted)">Your free writing assistant</div></div></div>
+  <span class="text-xs rounded-full px-3 py-1" style="background:var(--viz-accent-bg);color:var(--viz-text)">● Live counting</span>
+ </div>
+ <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
+  <div class="wc-stat"><div class="wc-num" id="wc-words">0</div><div class="wc-label">Words</div></div>
+  <div class="wc-stat"><div class="wc-num" id="wc-chars">0</div><div class="wc-label">Characters</div></div>
+  <div class="wc-stat"><div class="wc-num" id="wc-sentences">0</div><div class="wc-label">Sentences</div></div>
+  <div class="wc-stat"><div class="wc-num" id="wc-paragraphs">0</div><div class="wc-label">Paragraphs</div></div>
+ </div>
+ <div class="flex items-center justify-between gap-2 flex-wrap">
+  <span class="font-semibold text-sm">Enter or paste your text</span>
+  <span class="text-xs" style="color:var(--viz-muted)" id="wc-status">Ready to count</span>
+ </div>
+ <textarea id="wc-input" placeholder="Start typing or paste your text here..."></textarea>
+ <div class="flex flex-wrap gap-2">
+  <button class="wc-primary" id="wc-copy">Copy text</button>
+  <button class="wc-secondary" id="wc-download">Download .txt</button>
+  <button class="wc-secondary" id="wc-clear">Clear all</button>
+ </div>
+ <div class="wc-stat flex flex-col gap-3">
+  <div class="font-semibold text-sm">Additional statistics</div>
+  <div class="grid grid-cols-2 gap-4">
+   <div><div class="font-bold text-xl" id="wc-nospaces">0</div><div class="wc-label">Characters without spaces</div></div>
+   <div><div class="font-bold text-xl" id="wc-reading">0 min</div><div class="wc-label">Estimated reading time</div></div>
+   <div><div class="font-bold text-xl" id="wc-letters">0</div><div class="wc-label">Letters</div></div>
+   <div><div class="font-bold text-xl" id="wc-numbers">0</div><div class="wc-label">Numbers</div></div>
+  </div>
+ </div>
+ <div class="text-xs text-center" style="color:var(--viz-muted)">Your text is processed locally in your browser.</div>
+</div>
+<script>
+(()=>{
+ const root=document.getElementById('wc-app');
+ if(root.dataset.ready)return;root.dataset.ready='1';
+ const el=id=>root.querySelector('#wc-'+id);
+ const input=el('input');
+ const update=()=>{
+  const t=input.value;
+  const trimmed=t.trim();
+  const words=trimmed?trimmed.split(/\s+/u).length:0;
+  const sentences=(t.match(/[.!?]+(?=\s|$)/g)||[]).length;
+  const paragraphs=trimmed?trimmed.split(/\n\s*\n/).filter(x=>x.trim()).length:0;
+  const vals={
+   words,chars:t.length,sentences,paragraphs,
+   nospaces:t.replace(/\s/g,'').length,
+   reading:words?Math.max(1,Math.ceil(words/200))+' min':'0 min',
+   letters:(t.match(/\p{L}/gu)||[]).length,
+   numbers:(t.match(/\p{N}/gu)||[]).length
+  };
+  Object.entries(vals).forEach(([k,v])=>el(k).textContent=v.toLocaleString?.()??v);
+  el('status').textContent=words+' words counted';
+ };
+ input.addEventListener('input',update);
+ el('clear').addEventListener('click',()=>{input.value='';update();input.focus();});
+ el('copy').addEventListener('click',async()=>{
+  const b=el('copy');
+  if(!input.value){el('status').textContent='Nothing to copy';return;}
+  try{await navigator.clipboard.writeText(input.value);b.textContent='Copied!';}
+  catch(e){input.select();el('status').textContent='Select and copy your text';return;}
+  setTimeout(()=>b.textContent='Copy text',1500);
+ });
+ el('download').addEventListener('click',()=>{
+  if(!input.value){el('status').textContent='Nothing to download';return;}
+  const a=document.createElement('a');
+  const url=URL.createObjectURL(new Blob([input.value],{type:'text/plain;charset=utf-8'}));
+  a.href=url;a.download='my-text.txt';a.click();URL.revokeObjectURL(url);
+ });
+ update();
+})();
+</script>
